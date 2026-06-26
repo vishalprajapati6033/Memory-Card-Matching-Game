@@ -1,0 +1,369 @@
+/* App.css — All styles for Memory Match Game */
+
+/* ─── CSS Reset & Base ────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg:          #0f0f1a;
+  --surface:     #1a1a2e;
+  --surface2:    #16213e;
+  --accent:      #e94560;
+  --accent2:     #0f3460;
+  --gold:        #ffd700;
+  --text:        #eaeaea;
+  --text-muted:  #8888aa;
+  --card-back:   linear-gradient(135deg, #0f3460 0%, #533483 100%);
+  --card-front:  linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  --matched:     linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  --radius:      14px;
+  --shadow:      0 8px 32px rgba(0,0,0,0.4);
+}
+
+html, body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ─── App Layout ──────────────────────────────────────────── */
+.app {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ─── Header ──────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.logo {
+  font-size: 1.6rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, #e94560, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+/* ─── Difficulty Buttons ──────────────────────────────────── */
+.difficulty-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-diff {
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 2px solid var(--accent2);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: capitalize;
+}
+
+.btn-diff:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.btn-diff.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* ─── Stats Bar ───────────────────────────────────────────── */
+.stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 12px 20px;
+  flex-wrap: wrap;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  min-width: 60px;
+}
+
+.stat-icon { font-size: 1rem; }
+.stat-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+.stat-num { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.btn-restart-small {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent2);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.btn-restart-small:hover { background: var(--accent); }
+
+/* ─── Best Score Banner ───────────────────────────────────── */
+.best-banner {
+  background: linear-gradient(90deg, rgba(255,215,0,0.1), rgba(255,215,0,0.05));
+  border: 1px solid rgba(255,215,0,0.3);
+  border-radius: var(--radius);
+  padding: 8px 16px;
+  font-size: 0.82rem;
+  color: var(--gold);
+  text-align: center;
+}
+
+/* ─── Game Grid ───────────────────────────────────────────── */
+.grid {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+/* ─── Card 3D Flip ────────────────────────────────────────── */
+/*
+  HOW CARD FLIP WORKS (explain this in interviews!):
+  1. .card-scene sets up the 3D perspective space
+  2. .card-inner is the element that physically rotates
+  3. .card-face (front & back) are positioned on top of each other
+  4. .card-back starts visible; .card-front starts hidden (rotated 180deg)
+  5. When .flipped is added to .card-inner, it rotates 180deg
+  6. Now front is visible, back is hidden
+  The trick: backface-visibility: hidden hides a face when it's rotated away
+*/
+
+.card-scene {
+  perspective: 800px; /* sets the "distance" for 3D effect */
+  aspect-ratio: 1;    /* makes cards square */
+  cursor: pointer;
+}
+
+.card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;  /* children exist in 3D space */
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: var(--radius);
+}
+
+/* When .flipped is added, rotate the card */
+.card-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;                       /* fills parent completely */
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.5rem, 4vw, 2.5rem); /* responsive emoji size */
+  backface-visibility: hidden;    /* KEY: hides face when rotated away */
+  -webkit-backface-visibility: hidden;
+  box-shadow: var(--shadow);
+  user-select: none;
+}
+
+.card-back {
+  background: var(--card-back);
+  border: 2px solid rgba(255,255,255,0.08);
+}
+
+.card-back:hover {
+  transform: scale(1.03);
+  border-color: var(--accent);
+  box-shadow: 0 0 20px rgba(233,69,96,0.3);
+}
+
+.card-front {
+  background: var(--card-front);
+  transform: rotateY(180deg);     /* starts hidden (rotated 180 away) */
+  border: 2px solid rgba(255,255,255,0.08);
+}
+
+.card-front.matched {
+  background: var(--matched);
+  border-color: #38ef7d;
+  box-shadow: 0 0 20px rgba(56,239,125,0.3);
+  animation: matchPop 0.3s ease;
+}
+
+/* Pop animation when a match is found */
+@keyframes matchPop {
+  0%   { transform: rotateY(180deg) scale(1); }
+  50%  { transform: rotateY(180deg) scale(1.15); }
+  100% { transform: rotateY(180deg) scale(1); }
+}
+
+/* ─── Win Screen Overlay ──────────────────────────────────── */
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.3s ease;
+  padding: 20px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.win-card {
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 40px 32px;
+  text-align: center;
+  max-width: 380px;
+  width: 100%;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(40px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.win-trophy {
+  font-size: 4rem;
+  animation: bounce 1s infinite alternate;
+  display: block;
+  margin-bottom: 12px;
+}
+
+@keyframes bounce {
+  from { transform: translateY(0);    }
+  to   { transform: translateY(-10px); }
+}
+
+.win-title {
+  font-size: 2rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, #ffd700, #ff6b35);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 6px;
+}
+
+.win-sub {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+
+.win-stats {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.stat-box {
+  background: var(--surface2);
+  border-radius: 12px;
+  padding: 12px 20px;
+  flex: 1;
+}
+
+.stat-box .stat-label {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 4px;
+}
+
+.stat-box .stat-value {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.best-score-box {
+  margin-bottom: 20px;
+}
+
+.new-record {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.prev-best {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.btn-restart {
+  width: 100%;
+  padding: 14px;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 20px rgba(233,69,96,0.4);
+}
+
+.btn-restart:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(233,69,96,0.5);
+}
+
+.btn-restart:active { transform: translateY(0); }
+
+/* ─── Responsive ──────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .app { padding: 12px 10px 30px; gap: 10px; }
+  .logo { font-size: 1.3rem; }
+  .grid { gap: 7px; }
+  .stats-bar { padding: 10px 12px; }
+  .stat-num { font-size: 1.1rem; }
+  .win-card { padding: 30px 20px; }
+  .win-trophy { font-size: 3rem; }
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .card-inner { transition: none; }
+  .win-card, .win-trophy { animation: none; }
+}
